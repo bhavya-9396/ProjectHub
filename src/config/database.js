@@ -7,9 +7,11 @@ const databasePath = path.resolve(
   process.env.DB_PATH || "./data/projecthub.sqlite"
 );
 
-fs.mkdirSync(path.dirname(databasePath), { recursive: true });
-
-const db = new sqlite3.Database(databasePath);
+let db;
+const opened = runDatabaseCommand((callback) => {
+  fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+  db = new sqlite3.Database(databasePath, callback);
+});
 
 function runDatabaseCommand(command) {
   return new Promise((resolve, reject) => {
@@ -24,7 +26,8 @@ function runDatabaseCommand(command) {
   });
 }
 
-function initializeDatabase() {
+async function initializeDatabase() {
+  await opened;
   const schemaPath = path.join(__dirname, "..", "database", "schema.sql");
   const schema = fs.readFileSync(schemaPath, "utf8");
 

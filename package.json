@@ -9,6 +9,7 @@
     "node": ">=20.17"
   },
   "scripts": {
+    "test": "node --test",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js"
   },
@@ -19,5 +20,8 @@
   },
   "overrides": {
     "tar": "^8.1.12"
+  },
+  "allowScripts": {
+    "sqlite3@6.0.1": true
   }
 }

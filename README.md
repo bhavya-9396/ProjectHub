@@ -2,11 +2,13 @@
 
 ProjectHub is a REST API for managing projects and their tasks. This repository contains the backend for Internship Task 3; authentication, a React client, and deployment are intentionally out of scope.
 
+The backend uses Node.js, Express 4, dotenv and SQLite via sqlite3. Tests use the built-in Node test runner and fetch.
+
 ## Requirements
 
 - Node.js 20.17 or newer and npm
 - Git
-- Postman (for API testing)
+- Postman (optional for collection testing)
 
 ## Install and run
 
@@ -20,6 +22,12 @@ npm run dev
 
 The API starts at `http://localhost:3000`. To run without watch mode, use `npm start`.
 The SQLite database and tables are created automatically when the server starts.
+
+### SQLite installation
+
+Tested on Windows with Node.js 26.15.1 and npm 11.21.3. The sqlite3 driver requires Node.js 20.17 or newer. The project approves the install script for sqlite3@6.0.1. Keep dependency scripts enabled. The driver tries a prebuilt native binary first. If unavailable, a source build needs Python and a C++ toolchain (Visual Studio Build Tools with Desktop development with C++ on Windows). No separate SQLite server is required.
+
+npm may warn about the driver's deprecated prebuild-install dependency. Check that the native module loads with `node -p "require('sqlite3').VERSION"`. If the binding is missing, run `npm rebuild sqlite3 --foreground-scripts` and check the build output.
 
 If PowerShell says `node` or `npm` is not recognized after installing Node.js in your user profile, refresh PATH for the current terminal:
 
@@ -54,6 +62,7 @@ src/
   validators/      Request body and parameter validation
   app.js           Express app configuration
   server.js        Database startup and HTTP listener
+test/api.test.js   HTTP and SQLite integration tests
 postman/
   ProjectHub.postman_collection.json
 ```
@@ -114,6 +123,8 @@ All routes are prefixed with `/api`. Requests with a body use `Content-Type: app
 
 `PUT` requires every editable field: for projects, `name`, `description`, `status`, and `due_date`; for tasks, `project_id`, `title`, `description`, `status`, `priority`, and `due_date`. Optional text and date fields may be `null`. `PATCH` accepts one or more editable fields.
 
+POST requires a nonblank project name (maximum 120 characters) or a nonblank task title (maximum 160) and a numeric project_id. Descriptions allow up to 2,000 characters. Names and titles may repeat. IDs must be safe integers without leading zeros.
+
 ### Example requests
 
 Create a project:
@@ -127,7 +138,7 @@ Create a project:
 }
 ```
 
-Create a task:
+Use the returned project ID in the task request. The example assumes ID 1.
 
 ```json
 {
@@ -147,12 +158,31 @@ Successful responses use a consistent envelope:
   "success": true,
   "data": {
     "id": 1,
-    "name": "Website refresh"
-  }
+    "name": "Website refresh",
+    "description": "Refresh the company website",
+    "status": "active",
+    "due_date": "2027-03-31",
+    "created_at": "2026-12-22 10:00:00",
+    "updated_at": "2026-12-22 10:00:00"
+  },
+  "message": "Project created."
 }
 ```
 
 Error responses use `success: false` and an `error` object containing a stable `code`, a human-readable `message`, and optional validation `details`. Common status codes are `400` for invalid input, `404` for missing routes or records, and `500` for unexpected server errors. A task referencing a nonexistent project returns `404`.
+
+If a project disappears between validation and a task write, the foreign-key conflict returns 409. A missing project lookup returns the following JSON with HTTP 404.
+
+```json
+{
+  "success": false,
+  "error": { "code": "PROJECT_NOT_FOUND", "message": "Project not found." }
+}
+```
+
+## Automated tests
+
+Run `npm test` from the repository root. The suite starts its own HTTP listener on an available port and creates a temporary SQLite file, overriding DB_PATH for the test process. It checks CRUD, persistence, validation, foreign keys, cascade deletion and error handling. It closes the server and removes the database afterward.
 
 ## Postman tests
 
@@ -161,7 +191,9 @@ Error responses use `success: false` and an `error` object containing a stable `
 3. Keep the collection's `baseUrl` variable at `http://localhost:3000`, or change it to match your local port.
 4. Open the collection's **Run** view and run requests in their listed order. The collection saves generated project/task IDs and includes successful CRUD, invalid input, missing record, and cascade-delete assertions.
 
-The collection is a sequential workflow because later requests use IDs created earlier in the run.
+Run all 24 requests in order with no environment selected so environment variables cannot override collection IDs. Use the desktop app or desktop agent for localhost. Each completed run deletes its own records and checks missing IDs after deletion. An interrupted run can leave test rows. For an isolated run, set DB_PATH to a separate file before starting the server.
+
+With the server running, the same collection can be run twice from the command line using `npx --yes newman@6.2.3 run postman/ProjectHub.postman_collection.json -n 2`.
 
 ## GitHub repository and updates
 

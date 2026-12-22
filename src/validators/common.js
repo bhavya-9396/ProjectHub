@@ -45,6 +45,11 @@ function addStringField(data, errors, body, field, options) {
 
   const normalizedValue = value.trim();
 
+  if (value.includes("\0")) {
+    errors.push({ field, message: "Must not contain null characters." });
+    return;
+  }
+
   if (options.required && normalizedValue.length === 0) {
     errors.push({ field, message: "Must not be empty." });
     return;
@@ -140,7 +145,7 @@ function requireFields(body, fields, errors) {
 }
 
 function parseId(value, field = "id") {
-  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
     throw new HttpError(400, "VALIDATION_ERROR", `${field} must be a positive integer.`);
   }
 

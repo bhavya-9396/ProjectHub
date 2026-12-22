@@ -3,3 +3,12 @@ node_modules/
 data/*.sqlite
 data/*.sqlite-*
 npm-debug.log*
+
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
