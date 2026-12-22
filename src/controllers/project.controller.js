@@ -11,8 +11,7 @@ async function listProjects(_req, res) {
 
 async function createProject(req, res) {
   const project = validateProjectInput(req.body, "create");
-  const id = await projectRepository.create(project);
-  const createdProject = await projectRepository.findById(id);
+  const createdProject = await projectRepository.create(project);
 
   return sendSuccess(res, 201, createdProject, "Project created.");
 }
@@ -31,35 +30,25 @@ async function getProject(req, res) {
 async function replaceProject(req, res) {
   const id = parseId(req.params.id);
   const project = validateProjectInput(req.body, "replace");
-  const changes = await projectRepository.update(id, project);
+  const updated = await projectRepository.update(id, project);
 
-  if (changes === 0) {
+  if (!updated) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   }
 
-  return sendSuccess(
-    res,
-    200,
-    await projectRepository.findById(id),
-    "Project updated."
-  );
+  return sendSuccess(res, 200, updated, "Project updated.");
 }
 
 async function patchProject(req, res) {
   const id = parseId(req.params.id);
   const project = validateProjectInput(req.body, "patch");
-  const changes = await projectRepository.update(id, project);
+  const updated = await projectRepository.update(id, project);
 
-  if (changes === 0) {
+  if (!updated) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   }
 
-  return sendSuccess(
-    res,
-    200,
-    await projectRepository.findById(id),
-    "Project updated."
-  );
+  return sendSuccess(res, 200, updated, "Project updated.");
 }
 
 async function deleteProject(req, res) {

@@ -7,7 +7,7 @@ const notFound = require("./middleware/notFound");
 
 const app = express();
 
-app.use(express.json());
+app.use(express.json({ strict: false }));
 app.use("/api/health", healthRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);

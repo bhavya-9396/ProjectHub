@@ -131,3 +131,81 @@ test("database errors stay private", async (t) => {
     await exec("PRAGMA query_only=OFF");
   }
 });
+
+test("initialization is repeatable and preserves both tables and foreign keys", async () => {
+  const p = await request("POST", "projects", 201, { name: "Persistence" });
+  const task = await request("POST", "tasks", 201, { project_id: p.id, title: "Keep" });
+  await initializeDatabase();
+  const get = promisify(db.get.bind(db));
+  assert.equal((await get("PRAGMA foreign_keys")).foreign_keys, 1);
+  assert.deepEqual(await request("GET", "projects/" + p.id, 200), p);
+  assert.deepEqual(await request("GET", "tasks/" + task.id, 200), task);
+  await request("DELETE", "projects/" + p.id, 200);
+});
+
+test("valid JSON scalars are validation errors", async () => {
+  for (const raw of ["null", "false", "123", '"text"']) {
+    await request("POST", "projects", 400, raw, "VALIDATION_ERROR");
+  }
+});
+
+test("missing records reject reads, replacements, patches and deletes", async () => {
+  const p = await request("POST", "projects", 201, { name: "Parent" });
+  const project = { name: "Missing", description: null, status: "planned", due_date: null };
+  const task = { project_id: p.id, title: "Missing", description: null, status: "todo", priority: "low", due_date: null };
+  for (const [url, fields, code] of [
+    ["projects/99999", project, "PROJECT_NOT_FOUND"],
+    ["tasks/99999", task, "TASK_NOT_FOUND"]
+  ]) {
+    for (const method of ["GET", "DELETE", "PATCH", "PUT"]) {
+      await request(method, url, 404, ["PATCH", "PUT"].includes(method) ? fields : undefined, code);
+    }
+  }
+  await request("DELETE", "projects/" + p.id, 200);
+});
+
+test("failed reassignment preserves task and cascade only deletes matching children", async () => {
+  const a = await request("POST", "projects", 201, { name: "A" });
+  const b = await request("POST", "projects", 201, { name: "B" });
+  const create = project_id => request("POST", "tasks", 201, { project_id, title: "Check" });
+  await create(a.id);
+  await create(a.id);
+  const keep = await create(b.id);
+  await request("DELETE", "projects/" + a.id, 200);
+  await request("PATCH", "tasks/" + keep.id, 404, { project_id: a.id, title: "Changed" }, "PROJECT_NOT_FOUND");
+  assert.deepEqual(await request("GET", "tasks", 200), [keep]);
+  await request("DELETE", "projects/" + b.id, 200);
+});
+
+test("concurrent project updates return each request's own saved values", async () => {
+  const p = await request("POST", "projects", 201, { name: "Start" });
+  const url = "projects/" + p.id;
+  const names = Array.from({ length: 12 }, (_, i) => "Version " + i);
+  const results = await Promise.all(names.map(name => request("PATCH", url, 200, { name })));
+  await request("DELETE", url, 200);
+  assert.deepEqual(results.map(row => row.name), names);
+});
+
+test("concurrent task updates return each saved title", async () => {
+  const p = await request("POST", "projects", 201, { name: "Parent" });
+  const task = await request("POST", "tasks", 201, { project_id: p.id, title: "Start" });
+  const titles = Array.from({ length: 12 }, (_, i) => "Title " + i);
+  const results = await Promise.all(titles.map(title =>
+    request("PATCH", "tasks/" + task.id, 200, { title })
+  ));
+  await request("DELETE", "projects/" + p.id, 200);
+  assert.deepEqual(results.map(row => row.title), titles);
+});
+
+test("foreign key conflict during a write returns 409", async () => {
+  const p = await request("POST", "projects", 201, { name: "Parent" });
+  // Simulate the parent disappearing after the controller's existence check.
+  await exec(`CREATE TEMP TRIGGER remove_parent BEFORE INSERT ON tasks
+    BEGIN DELETE FROM projects WHERE id = NEW.project_id; END;`);
+  try {
+    await request("POST", "tasks", 409, { project_id: p.id, title: "Conflict" }, "FOREIGN_KEY_CONSTRAINT");
+  } finally {
+    await exec("DROP TRIGGER remove_parent");
+    await request("DELETE", "projects/" + p.id, 200);
+  }
+});

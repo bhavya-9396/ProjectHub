@@ -38,16 +38,16 @@ function create(task) {
   const values = fields.map((field) => task[field]);
 
   return new Promise((resolve, reject) => {
-    db.run(
-      `INSERT INTO tasks (${columns}) VALUES (${placeholders})`,
+    db.all(
+      `INSERT INTO tasks (${columns}) VALUES (${placeholders}) RETURNING *`,
       values,
-      function onInsert(error) {
+      (error, rows) => {
         if (error) {
           reject(error);
           return;
         }
 
-        resolve(this.lastID);
+        resolve(rows[0]);
       }
     );
   });
@@ -60,16 +60,16 @@ function update(id, task) {
   values.push(id);
 
   return new Promise((resolve, reject) => {
-    db.run(
-      `UPDATE tasks SET ${assignments}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+    db.all(
+      `UPDATE tasks SET ${assignments}, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING *`,
       values,
-      function onUpdate(error) {
+      (error, rows) => {
         if (error) {
           reject(error);
           return;
         }
 
-        resolve(this.changes);
+        resolve(rows[0]);
       }
     );
   });

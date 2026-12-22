@@ -23,8 +23,7 @@ async function createTask(req, res) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   }
 
-  const id = await taskRepository.create(task);
-  const createdTask = await taskRepository.findById(id);
+  const createdTask = await taskRepository.create(task);
 
   return sendSuccess(res, 201, createdTask, "Task created.");
 }
@@ -49,18 +48,13 @@ async function replaceTask(req, res) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   }
 
-  const changes = await taskRepository.update(id, task);
+  const updated = await taskRepository.update(id, task);
 
-  if (changes === 0) {
+  if (!updated) {
     throw new HttpError(404, "TASK_NOT_FOUND", "Task not found.");
   }
 
-  return sendSuccess(
-    res,
-    200,
-    await taskRepository.findById(id),
-    "Task updated."
-  );
+  return sendSuccess(res, 200, updated, "Task updated.");
 }
 
 async function patchTask(req, res) {
@@ -75,18 +69,13 @@ async function patchTask(req, res) {
     }
   }
 
-  const changes = await taskRepository.update(id, task);
+  const updated = await taskRepository.update(id, task);
 
-  if (changes === 0) {
+  if (!updated) {
     throw new HttpError(404, "TASK_NOT_FOUND", "Task not found.");
   }
 
-  return sendSuccess(
-    res,
-    200,
-    await taskRepository.findById(id),
-    "Task updated."
-  );
+  return sendSuccess(res, 200, updated, "Task updated.");
 }
 
 async function deleteTask(req, res) {

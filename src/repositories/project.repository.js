@@ -33,16 +33,16 @@ function create(project) {
   const values = fields.map((field) => project[field]);
 
   return new Promise((resolve, reject) => {
-    db.run(
-      `INSERT INTO projects (${columns}) VALUES (${placeholders})`,
+    db.all(
+      `INSERT INTO projects (${columns}) VALUES (${placeholders}) RETURNING *`,
       values,
-      function onInsert(error) {
+      (error, rows) => {
         if (error) {
           reject(error);
           return;
         }
 
-        resolve(this.lastID);
+        resolve(rows[0]);
       }
     );
   });
@@ -55,16 +55,16 @@ function update(id, project) {
   values.push(id);
 
   return new Promise((resolve, reject) => {
-    db.run(
-      `UPDATE projects SET ${assignments}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+    db.all(
+      `UPDATE projects SET ${assignments}, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING *`,
       values,
-      function onUpdate(error) {
+      (error, rows) => {
         if (error) {
           reject(error);
           return;
         }
 
-        resolve(this.changes);
+        resolve(rows[0]);
       }
     );
   });
