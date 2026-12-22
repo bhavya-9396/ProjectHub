@@ -163,17 +163,16 @@ Error responses use `success: false` and an `error` object containing a stable `
 
 The collection is a sequential workflow because later requests use IDs created earlier in the run.
 
-## Task 3 GitHub submission
+## GitHub repository and updates
 
-After you have run the API and Postman checks, create a GitHub repository for this internship task. Then run these commands from the project root, replacing the URL and commit message details as needed:
+This Task 3 project is published at [github.com/bhavya-9396/ProjectHub](https://github.com/bhavya-9396/ProjectHub).
+After making and testing changes, publish them from the project root:
 
 ```powershell
 git status
 git add .
-git commit -m "Complete Task 3 REST API backend"
-git branch -M main
-git remote add origin https://github.com/<YOUR-USERNAME>/ProjectHub.git
-git push -u origin main
+git commit -m "Describe your change"
+git push origin main
 ```
 
-If `origin` is already configured, skip `git remote add origin ...`. Do not commit `.env`, `node_modules/`, or the generated SQLite database.
+The `origin` remote is already configured for this repository. Do not commit `.env`, `node_modules/`, or the generated SQLite database.
