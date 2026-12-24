@@ -1,4 +1,5 @@
 const express = require("express");
+const indexRoutes = require("./routes/index.routes");
 const healthRoutes = require("./routes/health.routes");
 const projectRoutes = require("./routes/project.routes");
 const taskRoutes = require("./routes/task.routes");
@@ -7,7 +8,10 @@ const notFound = require("./middleware/notFound");
 
 const app = express();
 
-app.use(express.json({ strict: false }));
+app.use(express.json({ strict: false, limit: "16kb" }));
+app.use("/assets", express.static(require("node:path").join(__dirname, "../public")));
+app.use("/api", require("./middleware/demo"));
+app.use(indexRoutes);
 app.use("/api/health", healthRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);

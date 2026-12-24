@@ -1,6 +1,16 @@
 # ProjectHub
 
-ProjectHub is a REST API for managing projects and their tasks. This repository contains the backend for Internship Task 3; authentication, a React client, and deployment are intentionally out of scope.
+ProjectHub is a REST API for managing projects, deadlines and tasks for Novatech Internship Task 3. It includes a browser guide and two related SQLite tables. The demo has no authentication. Keep private information out of it.
+
+## Evaluate the API
+
+No account or installation is required. Create a project, select View tasks and create a task. Edit your entries and delete the task before removing the project. The [interactive explorer](https://projecthub-production-d6c80874.up.railway.app/api-docs) supports live requests, including invalid inputs. Download the [API documentation](https://projecthub-production-d6c80874.up.railway.app/documentation) and [Postman collection](https://projecthub-production-d6c80874.up.railway.app/postman) directly. The [test report](https://projecthub-production-d6c80874.up.railway.app/report) is also available.
+
+1. Open the [Railway guide](https://projecthub-production-d6c80874.up.railway.app/) or [JSON route index](https://projecthub-production-d6c80874.up.railway.app/api).
+2. Read [projects](https://projecthub-production-d6c80874.up.railway.app/api/projects) and [tasks](https://projecthub-production-d6c80874.up.railway.app/api/tasks). An empty array is a successful query. The [health check](https://projecthub-production-d6c80874.up.railway.app/api/health) only checks the HTTP service.
+3. Try an [invalid ID](https://projecthub-production-d6c80874.up.railway.app/api/tasks/0) for a 400 validation response. Run the full CRUD walkthrough locally using the [API reference](API_DOCUMENTATION.md) or the [Postman instructions](#postman-tests).
+
+[Test results](TEST_REPORT.md) · [Submission evidence](https://drive.google.com/drive/folders/1zzzc2v_CJptzV54rYrskl1m4-J6tfI2E)
 
 The backend uses Node.js, Express 4, dotenv and SQLite via sqlite3. Tests use the built-in Node test runner and fetch.
 
@@ -15,13 +25,20 @@ The backend uses Node.js, Express 4, dotenv and SQLite via sqlite3. Tests use th
 From the repository root:
 
 ```powershell
-npm install
+npm ci
 Copy-Item .env.example .env
 npm run dev
 ```
 
 The API starts at `http://localhost:3000`. To run without watch mode, use `npm start`.
 The SQLite database and tables are created automatically when the server starts.
+Startup applies the schema with CREATE IF NOT EXISTS. There is no separate migration command or automatic conversion of older table layouts.
+
+### Railway deployment
+
+The service runs `npm start` and listens on the platform's `PORT`. Use `/api/health` for liveness. The production origin is `https://projecthub-production-d6c80874.up.railway.app`.
+
+The single Railway instance uses /data/projecthub-demo-v1.sqlite on the attached /data volume. The server uses a separate demo file and leaves the original DB_PATH database untouched. On first startup a transaction inserts five projects and ten tasks. The demo_samples table identifies protected rows by resource and ID and prevents duplicate seeding. All additional entries are public and shared. Writes to protected rows return 409. The demo allows 120 writes per minute across the instance (429 thereafter) and 16 KB JSON bodies.
 
 ### SQLite installation
 
@@ -44,13 +61,16 @@ Configuration in `.env`:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP port |
-| `DB_PATH` | `./data/projecthub.sqlite` | SQLite database file path |
+| `DEMO_DB_PATH` | `./data/projecthub-demo-v1.sqlite` | SQLite database file path |
 
 `data/` is generated at runtime and the database file is excluded from Git.
 
 ## Project structure
 
 ```text
+public/            Dashboard, interactive documentation, CSS and browser JavaScript
+API_DOCUMENTATION.md
+TEST_REPORT.md
 src/
   config/          SQLite connection and initialization
   controllers/     HTTP request/response handling
@@ -65,6 +85,8 @@ src/
 test/api.test.js   HTTP and SQLite integration tests
 postman/
   ProjectHub.postman_collection.json
+  Railway.postman_collection.json
+  Railway.postman_collection.json
 ```
 
 The separation keeps HTTP handling independent from SQL access, making the API easier to extend. Authentication can later be added as route middleware, while a frontend can consume these JSON endpoints without changing the backend structure.
@@ -103,7 +125,7 @@ One project may have many tasks. A task must belong to an existing project. Dele
 
 ## API
 
-All routes are prefixed with `/api`. Requests with a body use `Content-Type: application/json`. IDs must be positive integers. Dates use `YYYY-MM-DD` or `null` to clear an existing deadline. Unknown request fields are rejected.
+GET `/` serves the guide, GET `/api` returns the route index and GET `/postman` downloads the local collection. Prefix the paths in the table with `/api`. Requests with a body use `Content-Type: application/json`. IDs must be positive integers. Dates use `YYYY-MM-DD` or `null` to clear an existing deadline. Unknown request fields are rejected.
 
 | Method | Endpoint | Purpose | Success |
 | --- | --- | --- | --- |
@@ -186,12 +208,14 @@ Run `npm test` from the repository root. The suite starts its own HTTP listener 
 
 ## Postman tests
 
+For live checks, import [Railway.postman_collection.json](postman/Railway.postman_collection.json) with no environment selected. It uses its own `readOnlyUrl` and only sends GET requests. The following workflow uses the separate **local** collection, which modifies data.
+
 1. Start the server with `npm run dev`.
 2. In Postman, choose **Import** and select `postman/ProjectHub.postman_collection.json`.
 3. Keep the collection's `baseUrl` variable at `http://localhost:3000`, or change it to match your local port.
 4. Open the collection's **Run** view and run requests in their listed order. The collection saves generated project/task IDs and includes successful CRUD, invalid input, missing record, and cascade-delete assertions.
 
-Run all 24 requests in order with no environment selected so environment variables cannot override collection IDs. Use the desktop app or desktop agent for localhost. Each completed run deletes its own records and checks missing IDs after deletion. An interrupted run can leave test rows. For an isolated run, set DB_PATH to a separate file before starting the server.
+Run all 25 requests in order with no environment selected so environment variables cannot override collection IDs. Use the desktop app or desktop agent for localhost. Each completed run deletes its own records and checks missing IDs after deletion. An interrupted run can leave test rows. For an isolated run, set DEMO_DB_PATH to a separate file before starting the server.
 
 With the server running, the same collection can be run twice from the command line using `npx --yes newman@6.2.3 run postman/ProjectHub.postman_collection.json -n 2`.
 

@@ -1,0 +1,67 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProjectHub · Project and task management</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body>
+<header><nav><a class="brand" href="/">✓ ProjectHub</a>
+<a href="/#projects">Projects</a><a href="/#tasks">Tasks</a><a href="/api-docs">API explorer</a>
+<a href="/api/health" id="health">Health check</a></nav></header>
+<main>
+<div class="intro">
+<small>NOVATECH &nbsp; / &nbsp; TASK 03 &nbsp; / &nbsp; PUBLIC DEMO</small>
+<h1>Project workspace</h1>
+<p>Manage projects, deadlines and tasks with a live Express API and SQLite database.</p>
+<p>Everyone can see and edit shared demo entries. Use fictional data only. Sample rows are read-only.</p>
+</div>
+<p id="notice" role="status">Loading workspace…</p>
+<section id="projects">
+<div class="bar"><h2>Projects <span id="projectCount"></span></h2><button id="newProject">Create project</button></div>
+<div class="grid" id="projectList"></div>
+</section>
+<section id="tasks">
+<div class="bar"><h2>Tasks <span id="taskCount"></span></h2><select aria-label="Filter by project" id="filter"></select><button id="newTask">Create task</button></div>
+<div id="taskList"></div>
+</section>
+<section id="explorer">
+<small>REST API &nbsp; / &nbsp; JSON</small>
+<h2>Interactive API documentation</h2>
+<p>Base URL <code id="origin"></code> · No login required. Requests use the shared demo database.</p>
+<div class="panel">
+<div>
+<label>Operation<select id="operation"></select></label>
+<label id="paramLabel">Record ID<input id="param" placeholder="1"></label>
+<label id="payloadLabel">JSON request body<textarea id="payload" rows="9" spellcheck="false"></textarea></label>
+<button id="send">Send request</button>
+<button class="light" id="invalid">Try invalid ID</button>
+</div>
+<pre id="response" aria-live="polite">Choose an operation and send a request.</pre>
+</div>
+<details><summary>Full reference · Fields, models, response examples and errors</summary><pre id="reference"></pre></details>
+</section>
+<section id="resources"><h2>Documentation and evidence</h2>
+<nav>
+<a href="/documentation" download>Download API documentation</a>
+<a href="/postman" download>Download Postman collection</a>
+<a href="/report" download>Test report</a>
+<a href="/api">JSON index</a>
+<a href="https://github.com/bhavya-9396/ProjectHub" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a>
+<a href="https://drive.google.com/drive/folders/1zzzc2v_CJptzV54rYrskl1m4-J6tfI2E" target="_blank" rel="noopener noreferrer">Drive reports ↗</a>
+</nav>
+</section>
+</main>
+<dialog id="editor">
+<form id="editForm">
+<h2 id="formTitle"></h2>
+<div id="fields"></div>
+<p id="formError" role="alert"></p>
+<div class="bar"><button type="button" class="light" id="cancel">Cancel</button><button id="save">Save</button></div>
+</form>
+</dialog>
+</body>
+</html>

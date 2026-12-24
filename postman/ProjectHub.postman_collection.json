@@ -49,6 +49,27 @@
               }
             }
           ]
+        },
+        {
+          "name": "Invalid task ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks/0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reject invalid ID', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

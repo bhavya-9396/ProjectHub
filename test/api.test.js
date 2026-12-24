@@ -44,8 +44,44 @@ async function request(method, url, status, body, code) {
   return json.data;
 }
 
+test("homepage, discovery links and downloadable Postman collection", async () => {
+  const base = "http://127.0.0.1:" + server.address().port;
+  const index = await request("GET", "", 200);
+  const page = await fetch(base + "/");
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-type"), /text\/html/);
+  const html = await page.text();
+  assert.match(html, /ProjectHub/);
+  for (const route of ["/api/health", "/api/projects", "/api/tasks"]) {
+    assert.ok(html.includes(route === "/api/health" ? route : "/#" + route.split("/").pop()));
+    assert.ok(index.routes[route].includes("GET"));
+  }
+  for (const resource of ["projects", "tasks"]) {
+    assert.deepEqual(index.routes["/api/" + resource], ["GET", "POST"]);
+    assert.deepEqual(index.routes["/api/" + resource + "/:id"], ["GET", "PUT", "PATCH", "DELETE"]);
+  }
+  assert.ok(html.includes('href="' + index.postman + '"'));
+  const download = await fetch(base + index.postman);
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get("content-disposition"), /attachment/);
+  assert.deepEqual(await download.json(), require("../postman/ProjectHub.postman_collection.json"));
+});
+
 test("health", async () => {
   assert.deepEqual(await request("GET", "health", 200), { status: "ok", service: "ProjectHub API" });
+});
+
+test("downloadable documentation, test report and interactive explorer", async () => {
+  const base = "http://127.0.0.1:" + server.address().port;
+  for (const path of ["/documentation", "/report"]) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-disposition"), /attachment/);
+    assert.match(response.headers.get("content-type"), /markdown/);
+    assert.match(await response.text(), /ProjectHub/);
+  }
+  const page = await fetch(base + "/api-docs");
+  assert.match(await page.text(), /Send request/);
 });
 
 test("project CRUD and persistence across connections", async () => {
@@ -208,4 +244,21 @@ test("foreign key conflict during a write returns 409", async () => {
     await exec("DROP TRIGGER remove_parent");
     await request("DELETE", "projects/" + p.id, 200);
   }
+});
+
+test("idempotent demo startup and protected samples", async () => {
+  const seed = require("../src/database/demo");
+  const samples = await seed();
+  app.locals.samples = samples;
+  assert.equal(samples.length, 15);
+  assert.deepEqual(await seed(), samples);
+  for (const [resource, count] of [["projects", 5], ["tasks", 10]]) {
+    const rows = await request("GET", resource, 200);
+    assert.equal(rows.length, count);
+    for (const method of ["DELETE", "PATCH", "PUT"]) {
+      await request(method, resource + "/" + rows[0].id, 409, {}, "SAMPLE_READ_ONLY");
+    }
+  }
+  await request("POST", "tasks", 400, { project_id: 1, title: "Test", status: "bad" }, "VALIDATION_ERROR");
+  await request("POST", "projects", 413, { name: "a".repeat(17000) }, "INVALID_REQUEST");
 });
