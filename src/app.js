@@ -9,7 +9,11 @@ const notFound = require("./middleware/notFound");
 const app = express();
 
 app.use(express.json({ strict: false, limit: "16kb" }));
-app.use("/assets", express.static(require("node:path").join(__dirname, "../public")));
+app.use("/assets", express.static(require("node:path").join(__dirname, "../public"), {
+  setHeaders(res, file) {
+    if (file.endsWith(".zip")) res.attachment("ProjectHub-Task-3.zip");
+  }
+}));
 app.use("/api", require("./middleware/demo"));
 app.use(indexRoutes);
 app.use("/api/health", healthRoutes);

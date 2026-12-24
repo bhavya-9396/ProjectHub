@@ -33,4 +33,8 @@ npx --yes newman@6.2.3 run postman/Railway.postman_collection.json --env-var rea
 4. Select Try invalid ID to view the structured 400 response.
 5. Download the API reference and collection. The collection defaults to localhost.
 
-These results describe local testing. Production evidence is recorded separately in the deployment deliverable.
+## Railway verification
+
+The public Railway service ran revision d4eb366 on December 24, 2026. A separate Edge context started without cookies and showed five sample projects and ten tasks. Dashboard forms created project 6 and task 11. The explorer created project 7 and task 12. Each workflow updated and deleted its own records. The explorer confirmed 404 after deletion and 400 on invalid input. The three downloads returned 200 with attachment headers. GitHub and the earlier Drive folder opened in separate tabs.
+
+Project 8 and task 13 survived a Railway service restart with all fields unchanged. The test removed those two rows after comparing their contents and verified both IDs returned 404. The remaining collection sizes were five and ten. The submission ZIP contains the live screenshots and deployment details.

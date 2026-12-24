@@ -10,7 +10,7 @@ No account or installation is required. Create a project, select View tasks and 
 2. Read [projects](https://projecthub-production-d6c80874.up.railway.app/api/projects) and [tasks](https://projecthub-production-d6c80874.up.railway.app/api/tasks). An empty array is a successful query. The [health check](https://projecthub-production-d6c80874.up.railway.app/api/health) only checks the HTTP service.
 3. Try an [invalid ID](https://projecthub-production-d6c80874.up.railway.app/api/tasks/0) for a 400 validation response. Run the full CRUD walkthrough locally using the [API reference](API_DOCUMENTATION.md) or the [Postman instructions](#postman-tests).
 
-[Test results](TEST_REPORT.md) · [Submission evidence](https://drive.google.com/drive/folders/1zzzc2v_CJptzV54rYrskl1m4-J6tfI2E)
+[Test results](TEST_REPORT.md) · [Current submission package with three PDFs and 16 screenshots](public/ProjectHub-Task-3.zip) · [Earlier Drive reports](https://drive.google.com/drive/folders/1zzzc2v_CJptzV54rYrskl1m4-J6tfI2E)
 
 The backend uses Node.js, Express 4, dotenv and SQLite via sqlite3. Tests use the built-in Node test runner and fetch.
 

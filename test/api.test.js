@@ -82,6 +82,11 @@ test("downloadable documentation, test report and interactive explorer", async (
   }
   const page = await fetch(base + "/api-docs");
   assert.match(await page.text(), /Send request/);
+  const zip = await fetch(base + "/assets/ProjectHub-Task-3.zip");
+  assert.equal(zip.status, 200);
+  assert.match(zip.headers.get("content-disposition"), /attachment/);
+  assert.match(zip.headers.get("content-type"), /application\/zip/);
+  assert.deepEqual(Buffer.from(await zip.arrayBuffer()), fs.readFileSync(path.join(__dirname, "../public/ProjectHub-Task-3.zip")));
 });
 
 test("project CRUD and persistence across connections", async () => {

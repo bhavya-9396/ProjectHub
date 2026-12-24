@@ -10,6 +10,7 @@ Use `http://localhost:3000` for development and `https://projecthub-production-d
 | GET | /api-docs | None | 200 interactive explorer |
 | GET | /documentation | None | 200 Markdown attachment |
 | GET | /report | None | 200 test report attachment |
+| GET | /assets/ProjectHub-Task-3.zip | None | 200 evaluation PDFs and screenshots |
 | GET | /api | None | 200 JSON route index |
 | GET | /postman | None | 200 Postman JSON attachment |
 | GET | /api/health | None | 200 service name and status |
