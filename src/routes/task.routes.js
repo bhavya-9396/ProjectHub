@@ -3,7 +3,6 @@ const taskController = require("../controllers/task.controller");
 const asyncHandler = require("../utils/asyncHandler");
 
 const router = express.Router();
-router.param("id", require("../middleware/demo").protect("tasks"));
 
 router
   .route("/")

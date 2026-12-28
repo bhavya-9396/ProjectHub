@@ -4,7 +4,11 @@ const sqlite3 = require("sqlite3").verbose();
 
 const databasePath = path.resolve(
   process.cwd(),
-  process.env.DB_PATH || "./data/projecthub.sqlite"
+  process.env.AUTH_DB_PATH ||
+    (process.env.RAILWAY_ENVIRONMENT
+      ? "/data/private-v1.sqlite"
+      : process.env.DB_PATH) ||
+    "./data/private-v1.sqlite",
 );
 
 let db;
@@ -38,12 +42,24 @@ async function initializeDatabase() {
         return;
       }
 
-      db.exec(schema, callback);
+      db.get(
+        "SELECT count(*) AS legacy FROM pragma_table_info('projects') WHERE name='id' AND NOT EXISTS (SELECT 1 FROM pragma_table_info('projects') WHERE name='user_id')",
+        (err, row) => {
+          if (err || row.legacy)
+            return callback(
+              err ||
+                new Error(
+                  "Legacy database preserved. Choose a separate AUTH_DB_PATH.",
+                ),
+            );
+          db.exec(schema, callback);
+        },
+      );
     });
   });
 }
 
 module.exports = {
   db,
-  initializeDatabase
+  initializeDatabase,
 };

@@ -1,5 +1,32 @@
+BEGIN IMMEDIATE;
+CREATE TABLE IF NOT EXISTS users (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ name TEXT NOT NULL,
+ email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+ password_hash TEXT NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS sessions (
+ digest TEXT PRIMARY KEY NOT NULL,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS session_owner ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS resets (
+ digest TEXT PRIMARY KEY NOT NULL,
+ user_id INTEGER UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ expires INTEGER NOT NULL
+);
+-- Password change and revocation run within one SQLite statement.
+CREATE TRIGGER IF NOT EXISTS revoke_credentials AFTER UPDATE OF password_hash ON users BEGIN
+ DELETE FROM resets WHERE user_id=NEW.id;
+ DELETE FROM sessions WHERE user_id=NEW.id;
+END;
 CREATE TABLE IF NOT EXISTS projects (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name TEXT NOT NULL CHECK (length(trim(name)) > 0),
   description TEXT,
   status TEXT NOT NULL DEFAULT 'planned'
@@ -25,3 +52,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tasks_project_id ON tasks (project_id);
+
+CREATE INDEX IF NOT EXISTS project_owner ON projects(user_id);
+PRAGMA user_version=1;
+COMMIT;

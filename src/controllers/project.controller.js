@@ -4,21 +4,21 @@ const { sendSuccess } = require("../utils/responses");
 const { parseId } = require("../validators/common");
 const { validateProjectInput } = require("../validators/project.validator");
 
-async function listProjects(_req, res) {
-  const projects = await projectRepository.all();
+async function listProjects(req, res) {
+  const projects = await projectRepository.all(req.user.id);
   return sendSuccess(res, 200, projects);
 }
 
 async function createProject(req, res) {
   const project = validateProjectInput(req.body, "create");
-  const createdProject = await projectRepository.create(project);
+  const createdProject = await projectRepository.create(req.user.id, project);
 
   return sendSuccess(res, 201, createdProject, "Project created.");
 }
 
 async function getProject(req, res) {
   const id = parseId(req.params.id);
-  const project = await projectRepository.findById(id);
+  const project = await projectRepository.findById(req.user.id, id);
 
   if (!project) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
@@ -30,7 +30,7 @@ async function getProject(req, res) {
 async function replaceProject(req, res) {
   const id = parseId(req.params.id);
   const project = validateProjectInput(req.body, "replace");
-  const updated = await projectRepository.update(id, project);
+  const updated = await projectRepository.update(req.user.id, id, project);
 
   if (!updated) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
@@ -42,7 +42,7 @@ async function replaceProject(req, res) {
 async function patchProject(req, res) {
   const id = parseId(req.params.id);
   const project = validateProjectInput(req.body, "patch");
-  const updated = await projectRepository.update(id, project);
+  const updated = await projectRepository.update(req.user.id, id, project);
 
   if (!updated) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
@@ -53,7 +53,7 @@ async function patchProject(req, res) {
 
 async function deleteProject(req, res) {
   const id = parseId(req.params.id);
-  const changes = await projectRepository.remove(id);
+  const changes = await projectRepository.remove(req.user.id, id);
 
   if (changes === 0) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
@@ -68,5 +68,5 @@ module.exports = {
   getProject,
   listProjects,
   patchProject,
-  replaceProject
+  replaceProject,
 };

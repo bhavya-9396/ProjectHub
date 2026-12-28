@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ProjectHub | Plan your work</title>
+    <link rel="stylesheet" href="/assets/style.css" />
+    <link rel="stylesheet" href="/assets/welcome.css" />
+    <script defer src="/assets/welcome.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="/">✓ ProjectHub</a
+        ><a href="/api-docs">API docs</a><a href="/login">Log in</a
+        ><a class="pill" href="/signup">Sign up</a>
+      </nav>
+    </header>
+    <main>
+      <div id="home" class="hero">
+        <div>
+          <small>PROJECTS &nbsp; / &nbsp; TASKS</small>
+          <h1>Make a plan.<br /><em>See it through.</em></h1>
+          <p>
+            Keep deadlines, priorities and next steps together in your own
+            private workspace.
+          </p>
+          <div class="actions">
+            <a class="pill" href="/signup">Create an account →</a
+            ><a href="/dashboard">Open dashboard</a>
+          </div>
+        </div>
+        <div class="art" aria-hidden="true">
+          <div class="sheet">
+            <small>PROJECT PLAN</small>
+            <h2>Launch checklist</h2>
+            <div class="line"></div>
+            <p>✅ &nbsp; Outline the project</p>
+            <p>✅ &nbsp; Assign priorities</p>
+            <p>◯ &nbsp; Review deadlines</p>
+          </div>
+          <b>✓</b>
+        </div>
+      </div>
+      <div id="account" hidden>
+        <small>PROJECTHUB &nbsp; / &nbsp; ACCOUNT</small>
+        <h1 id="title"></h1>
+        <p id="hint"></p>
+        <form id="auth" method="post">
+          <div id="fields"></div>
+          <button id="submit">Continue</button>
+        </form>
+        <p id="result" role="status"></p>
+        <a href="/forgot-password" id="forgot">Forgot password?</a>
+        <p>
+          <a href="/login">Log in</a> · <a href="/signup">Create account</a>
+        </p>
+      </div>
+      <div id="docs" hidden>
+        <h1>API guide</h1>
+        <p><a href="/login">Log in</a> to run the interactive explorer.</p>
+        <pre id="reference"></pre>
+      </div>
+      <footer>
+        <a href="/projects">Projects</a><a href="/tasks">Tasks</a
+        ><a href="/api/health">Health check</a
+        ><a href="/postman">Postman collection</a>
+      </footer>
+    </main>
+  </body>
+</html>

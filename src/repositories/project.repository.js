@@ -1,32 +1,41 @@
 const { db } = require("../config/database");
 
-function all() {
+function all(userId) {
   return new Promise((resolve, reject) => {
-    db.all("SELECT * FROM projects ORDER BY id", (error, rows) => {
-      if (error) {
-        reject(error);
-        return;
-      }
+    db.all(
+      "SELECT * FROM projects WHERE user_id = ? ORDER BY id",
+      [userId],
+      (error, rows) => {
+        if (error) {
+          reject(error);
+          return;
+        }
 
-      resolve(rows);
-    });
+        resolve(rows);
+      },
+    );
   });
 }
 
-function findById(id) {
+function findById(userId, id) {
   return new Promise((resolve, reject) => {
-    db.get("SELECT * FROM projects WHERE id = ?", [id], (error, row) => {
-      if (error) {
-        reject(error);
-        return;
-      }
+    db.get(
+      "SELECT * FROM projects WHERE id = ? AND user_id = ?",
+      [id, userId],
+      (error, row) => {
+        if (error) {
+          reject(error);
+          return;
+        }
 
-      resolve(row || null);
-    });
+        resolve(row || null);
+      },
+    );
   });
 }
 
-function create(project) {
+function create(userId, project) {
+  project = { ...project, user_id: userId };
   const fields = Object.keys(project);
   const columns = fields.join(", ");
   const placeholders = fields.map(() => "?").join(", ");
@@ -43,20 +52,20 @@ function create(project) {
         }
 
         resolve(rows[0]);
-      }
+      },
     );
   });
 }
 
-function update(id, project) {
+function update(userId, id, project) {
   const fields = Object.keys(project);
   const assignments = fields.map((field) => `${field} = ?`).join(", ");
   const values = fields.map((field) => project[field]);
-  values.push(id);
+  values.push(id, userId);
 
   return new Promise((resolve, reject) => {
     db.all(
-      `UPDATE projects SET ${assignments}, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING *`,
+      `UPDATE projects SET ${assignments}, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? RETURNING *`,
       values,
       (error, rows) => {
         if (error) {
@@ -65,21 +74,25 @@ function update(id, project) {
         }
 
         resolve(rows[0]);
-      }
+      },
     );
   });
 }
 
-function remove(id) {
+function remove(userId, id) {
   return new Promise((resolve, reject) => {
-    db.run("DELETE FROM projects WHERE id = ?", [id], function onDelete(error) {
-      if (error) {
-        reject(error);
-        return;
-      }
+    db.run(
+      "DELETE FROM projects WHERE id = ? AND user_id = ?",
+      [id, userId],
+      function onDelete(error) {
+        if (error) {
+          reject(error);
+          return;
+        }
 
-      resolve(this.changes);
-    });
+        resolve(this.changes);
+      },
+    );
   });
 }
 

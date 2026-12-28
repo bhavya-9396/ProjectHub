@@ -1,96 +1,51 @@
-# ProjectHub API reference
+# ProjectHub | API reference
 
-Use `http://localhost:3000` for development and `https://projecthub-production-d6c80874.up.railway.app` for the Railway demo. Append the paths below directly. No token is required. Use JSON request bodies with `Content-Type: application/json`. Use fictional entries only. The public demo is shared. Use GET /api to identify protected rows in samples. Create your own rows to test edits. The demo uses a dedicated SQLite file. Each task references one project via project_id. Deleting the project also removes its tasks.
+Base URL https://projecthub-production-d6c80874.up.railway.app
 
-## Routes
+Use JSON with Content-Type application/json. Send X-ProjectHub: 1 on every write, including login. Browsers must use the same origin. Keep the session cookie returned by registration or login. The browser and Postman cookie jar do this automatically. No bearer token is needed.
 
-| Method | Path | Input | Response |
-|---|---|---|---|
-| GET | / | None | 200 dashboard |
-| GET | /api-docs | None | 200 interactive explorer |
-| GET | /documentation | None | 200 Markdown attachment |
-| GET | /report | None | 200 test report attachment |
-| GET | /assets/ProjectHub-Task-3.zip | None | 200 evaluation PDFs and screenshots |
-| GET | /api | None | 200 JSON route index |
-| GET | /postman | None | 200 Postman JSON attachment |
-| GET | /api/health | None | 200 service name and status |
-| GET | /api/projects | None | 200 project array |
-| POST | /api/projects | Project with name | 201 saved project |
-| GET | /api/projects/:id | Project ID | 200 project |
-| PUT | /api/projects/:id | All project fields | 200 saved project |
-| PATCH | /api/projects/:id | At least one project field | 200 saved project |
-| DELETE | /api/projects/:id | Project ID | 200 deleted ID, related tasks removed |
-| GET | /api/tasks | Optional ?project_id=1 | 200 task array |
-| POST | /api/tasks | Task with project_id and title | 201 saved task |
-| GET | /api/tasks/:id | Task ID | 200 task |
-| PUT | /api/tasks/:id | All task fields | 200 saved task |
-| PATCH | /api/tasks/:id | At least one task field | 200 saved task |
-| DELETE | /api/tasks/:id | Task ID | 200 deleted ID |
+## Accounts
 
-## Data contract
+| Method and path | JSON fields | Success |
+| --- | --- | --- |
+| POST /api/auth/signup | name, email, password | 201, profile and new session |
+| POST /api/auth/login | email, password | 200, profile and replacement session |
+| GET /api/auth/me | Signed-in cookie | 200, profile |
+| POST /api/auth/logout | Signed-in cookie, {} | 200, loggedOut true |
+| POST /api/auth/forgot-password | email | 202, generic acknowledgement when configured |
+| POST /api/auth/reset-password | token, password | 200, reset true and sessions revoked |
+| GET /api/health | Public | 200, database query succeeded |
 
-JSON API successes contain `success: true` and `data`. Writes also return a message. Lists are ordered by ascending ID. A valid project filter with no matching tasks returns an empty array. Every saved record includes the read-only fields `id`, `created_at` and `updated_at` (SQLite UTC timestamps). Only send the editable fields below.
+Names are trimmed and limited to 80 characters. Emails are unique after trimming and lowercasing. Passwords need 10 or more characters with uppercase, lowercase and a digit, within bcrypt's 72-byte limit. The browser also checks confirmation. Never put real passwords in saved requests.
 
-| Resource | Field | Rule |
-|---|---|---|
-| Project | name | Required nonblank string up to 120 characters |
-| Project | status | planned (default), active, on_hold, completed, cancelled |
-| Task | project_id | Required positive JSON integer referencing an existing project |
-| Task | title | Required nonblank string up to 160 characters |
-| Task | status | todo (default), in_progress, done |
-| Task | priority | low, medium (default), high |
-| Both | description | String up to 2,000 characters or null |
-| Both | due_date | Valid YYYY-MM-DD date or null |
-
-Strings for names, titles and descriptions are trimmed. Names and titles may repeat. Use positive safe integers without leading zeros in paths and filters. Omitted descriptions and dates default to null on creation. Include both fields on PUT, even when null. PATCH preserves omitted fields. Changing project_id moves a task.
-
-## Local walkthrough in PowerShell
-
-Run `npm start` in a separate terminal with a disposable database. The following commands use returned IDs. Run in order and stop on error.
-
-```powershell
-$ErrorActionPreference = 'Stop'
-$api = 'http://localhost:3000/api'
-$json = 'application/json'
-$p = (Invoke-RestMethod "$api/projects" -Method Post -ContentType $json -Body '{"name":"Demo"}').data
-Invoke-RestMethod "$api/projects"
-Invoke-RestMethod "$api/projects/$($p.id)" -Method Patch -ContentType $json -Body '{"status":"active"}'
-Invoke-RestMethod "$api/projects/$($p.id)"
-$body = @{ project_id = $p.id; title = 'Review' } | ConvertTo-Json
-$t = (Invoke-RestMethod "$api/tasks" -Method Post -ContentType $json -Body $body).data
-Invoke-RestMethod "$api/tasks?project_id=$($p.id)"
-$replacement = @{ project_id = $p.id; title = 'Review'; status = 'done'; priority = 'high'; description = $null; due_date = $null } | ConvertTo-Json
-Invoke-RestMethod "$api/tasks/$($t.id)" -Method Put -ContentType $json -Body $replacement
-Invoke-RestMethod "$api/tasks/$($t.id)"
-Invoke-RestMethod "$api/tasks/$($t.id)" -Method Delete
-Invoke-RestMethod "$api/projects/$($p.id)" -Method Delete
+### Signup example
+```json
+{"name":"Reviewer","email":"reviewer@example.org","password":"{{testPassword}}"}
 ```
 
-A subsequent GET using either deleted ID should return 404. Example task deletion response for ID 1 follows.
+### Profile response
+```json
+{"success":true,"data":{"id":1,"name":"Reviewer","email":"reviewer@example.org",
+"created_at":"2026-12-28 10:00:00","updated_at":"2026-12-28 10:00:00"}}
+```
+
+Login uses the same body without name. Recovery takes {"email":"reviewer@example.org"}. Reset takes {"token":"{{resetToken}}","password":"{{newPassword}}"}. A newer link supersedes an older one. The link expires after 20 minutes. HTTP 202 acknowledges the request and does not establish inbox delivery.
+
+## Private projects and tasks
+
+For both /api/projects and /api/tasks use GET for lists (200) or POST to create (201). Append /:id for GET, PUT, PATCH and DELETE (200). IDs are positive integers. GET /api/tasks?project_id=1 filters the signed-in user's tasks. PUT requires every editable field shown below. PATCH accepts any nonempty subset. DELETE returns the ID and cascades from projects to tasks. POST /api/sample with {} creates a starter project and two tasks only in an empty workspace.
 
 ```json
-{"success":true,"data":{"id":1},"message":"Task deleted."}
+{"name":"Release","description":null,"status":"active","due_date":"2027-05-01"}
+{"project_id":1,"title":"Review","status":"todo","priority":"high",
+ "description":null,"due_date":null}
 ```
 
-## Errors
+Create requires name (120 characters maximum) or title (160 maximum) and project_id. Descriptions allow 2000 characters. Dates use YYYY-MM-DD or null. Replace the example ID with the returned project ID. Project status defaults to planned and also accepts active, on_hold, completed or cancelled. Task status defaults to todo and also accepts in_progress or done. Priority defaults to medium and also accepts low or high.
 
-| HTTP | Code | Meaning |
-|---|---|---|
-| 400 | VALIDATION_ERROR | Invalid input, ID, filter or unsupported field |
-| 400 | INVALID_JSON | Malformed JSON |
-| 404 | PROJECT_NOT_FOUND | Missing project, including a task's proposed parent |
-| 404 | TASK_NOT_FOUND | Missing task |
-| 404 | ROUTE_NOT_FOUND | Unknown route or unsupported method |
-| 409 | FOREIGN_KEY_CONSTRAINT | Parent disappeared during a write |
-| 409 | SAMPLE_READ_ONLY | Write attempted on a protected sample |
-| 413 | INVALID_REQUEST | JSON body exceeds 16 KB |
-| 429 | RATE_LIMIT | More than 120 writes per minute across the demo |
-| 500 | INTERNAL_SERVER_ERROR | Unexpected server failure |
-
-Example for POST /api/projects with `{"name":" "}`
-
+### Errors
 ```json
-{"success":false,"error":{"code":"VALIDATION_ERROR","message":"One or more fields are invalid.","details":[{"field":"name","message":"Must not be empty."}]}}
+{"success":false,"error":{"code":"AUTH_REQUIRED","message":"Please log in."}}
 ```
 
-See the [README](README.md) for model definitions, installation and the complete Postman workflow.
+400 invalid body, ID or reset link. 401 invalid credentials or missing session. 403 failed CSRF check. 404 unknown route or unavailable record, including another owner's record. 409 duplicate email or conflicting reference. 413 payload over 16 KB. 429 rate limited. 500 internal failure. 503 mail provider unavailable. Validation failures may include error.details.

@@ -18,7 +18,7 @@ function errorHandler(error, _req, res, _next) {
 
   if (statusCode === 500) {
     code = "INTERNAL_SERVER_ERROR";
-    console.error(error);
+    console.error("Request failed", error.code || error.name);
   }
 
   const errorResponse = { code, message };

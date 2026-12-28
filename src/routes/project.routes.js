@@ -3,7 +3,6 @@ const projectController = require("../controllers/project.controller");
 const asyncHandler = require("../utils/asyncHandler");
 
 const router = express.Router();
-router.param("id", require("../middleware/demo").protect("projects"));
 
 router
   .route("/")

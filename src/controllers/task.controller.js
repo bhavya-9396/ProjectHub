@@ -10,27 +10,32 @@ async function listTasks(req, res) {
     req.query.project_id === undefined
       ? undefined
       : parseId(req.query.project_id, "project_id");
-  const tasks = await taskRepository.all(projectId);
+  const tasks = await taskRepository.all(req.user.id, projectId);
 
   return sendSuccess(res, 200, tasks);
 }
 
 async function createTask(req, res) {
   const task = validateTaskInput(req.body, "create");
-  const project = await projectRepository.findById(task.project_id);
+  const project = await projectRepository.findById(
+    req.user.id,
+    task.project_id,
+  );
 
   if (!project) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   }
 
-  const createdTask = await taskRepository.create(task);
+  const createdTask = await taskRepository.create(req.user.id, task);
 
+  if (!createdTask)
+    throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   return sendSuccess(res, 201, createdTask, "Task created.");
 }
 
 async function getTask(req, res) {
   const id = parseId(req.params.id);
-  const task = await taskRepository.findById(id);
+  const task = await taskRepository.findById(req.user.id, id);
 
   if (!task) {
     throw new HttpError(404, "TASK_NOT_FOUND", "Task not found.");
@@ -42,13 +47,16 @@ async function getTask(req, res) {
 async function replaceTask(req, res) {
   const id = parseId(req.params.id);
   const task = validateTaskInput(req.body, "replace");
-  const project = await projectRepository.findById(task.project_id);
+  const project = await projectRepository.findById(
+    req.user.id,
+    task.project_id,
+  );
 
   if (!project) {
     throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   }
 
-  const updated = await taskRepository.update(id, task);
+  const updated = await taskRepository.update(req.user.id, id, task);
 
   if (!updated) {
     throw new HttpError(404, "TASK_NOT_FOUND", "Task not found.");
@@ -62,14 +70,17 @@ async function patchTask(req, res) {
   const task = validateTaskInput(req.body, "patch");
 
   if (task.project_id !== undefined) {
-    const project = await projectRepository.findById(task.project_id);
+    const project = await projectRepository.findById(
+      req.user.id,
+      task.project_id,
+    );
 
     if (!project) {
       throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
     }
   }
 
-  const updated = await taskRepository.update(id, task);
+  const updated = await taskRepository.update(req.user.id, id, task);
 
   if (!updated) {
     throw new HttpError(404, "TASK_NOT_FOUND", "Task not found.");
@@ -80,7 +91,7 @@ async function patchTask(req, res) {
 
 async function deleteTask(req, res) {
   const id = parseId(req.params.id);
-  const changes = await taskRepository.remove(id);
+  const changes = await taskRepository.remove(req.user.id, id);
 
   if (changes === 0) {
     throw new HttpError(404, "TASK_NOT_FOUND", "Task not found.");
@@ -95,5 +106,5 @@ module.exports = {
   getTask,
   listTasks,
   patchTask,
-  replaceTask
+  replaceTask,
 };

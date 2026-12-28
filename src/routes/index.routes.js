@@ -3,14 +3,36 @@ const path = require("node:path");
 
 const router = express.Router();
 const root = path.resolve(__dirname, "../..");
-const collection = "ProjectHub.postman_collection.json";
+const collection = process.env.RAILWAY_ENVIRONMENT
+  ? "Railway.postman_collection.json"
+  : "ProjectHub.postman_collection.json";
 
-router.get(["/", "/api-docs"], (_req, res) => {
-  res.sendFile(path.join(root, "public", "index.html"));
+router.get(
+  ["/", "/login", "/signup", "/forgot-password", "/reset-password"],
+  (req, res) => {
+    if (req.user && ["/login", "/signup"].includes(req.path))
+      return res.redirect("/dashboard");
+    res.sendFile(path.join(root, "public", "welcome.html"));
+  },
+);
+router.get("/api-docs", (req, res, next) => {
+  if (req.user) return next();
+  res.sendFile(path.join(root, "public", "welcome.html"));
 });
+router.get(
+  ["/dashboard", "/projects", "/tasks", "/api-docs"],
+  require("../middleware/session").protect,
+  (_req, res) => {
+    res.sendFile(path.join(root, "public", "index.html"));
+  },
+);
 
-router.get("/documentation", (_req, res) => res.download(path.join(root, "API_DOCUMENTATION.md")));
-router.get("/report", (_req, res) => res.download(path.join(root, "TEST_REPORT.md")));
+router.get("/documentation", (_req, res) =>
+  res.download(path.join(root, "API_DOCUMENTATION.md")),
+);
+router.get("/report", (_req, res) =>
+  res.download(path.join(root, "TEST_REPORT.md")),
+);
 
 router.get("/postman", (_req, res) => {
   res.download(path.join(root, "postman", collection));
@@ -21,20 +43,28 @@ router.get("/api", (_req, res) => {
     success: true,
     data: {
       service: "ProjectHub API",
+      revision: process.env.RAILWAY_GIT_COMMIT_SHA || process.env.APP_REVISION,
       documentation: "/api-docs",
       download: "/documentation",
       report: "/report",
-      samples: _req.app.locals.samples || [],
+      authentication: [
+        "signup",
+        "login",
+        "logout",
+        "me",
+        "forgot-password",
+        "reset-password",
+      ].map((name) => "/api/auth/" + name),
       postman: "/postman",
       routes: {
         "/api/health": ["GET"],
         "/api/projects": ["GET", "POST"],
         "/api/projects/:id": ["GET", "PUT", "PATCH", "DELETE"],
         "/api/tasks": ["GET", "POST"],
-        "/api/tasks/:id": ["GET", "PUT", "PATCH", "DELETE"]
+        "/api/tasks/:id": ["GET", "PUT", "PATCH", "DELETE"],
       },
-      taskFilter: "/api/tasks?project_id=:id"
-    }
+      taskFilter: "/api/tasks?project_id=:id",
+    },
   });
 });
 
