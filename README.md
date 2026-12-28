@@ -6,6 +6,8 @@ ProjectHub combines the Task 3 project and task API with private accounts, persi
 
 **Recovery depends on Resend.** Without a verified sender and API key the service returns 503. Registration and login work independently. See [verification](TEST_REPORT.md).
 
+[Download the Task 4 evidence package](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/ProjectHub-Task-4.zip) · [Testing report](TEST_REPORT.md)
+
 ## Run locally
 
 Use Node.js 22 and npm. Run `npm ci`, copy .env.example to .env, then `npm start` or `npm run dev`. Open http://localhost:3000. No frontend build is required. The sqlite3 install script needs a prebuilt native binary or a working Python and C++ node-gyp toolchain. Run `npm test` for isolated integration tests. Run `npm audit --omit=dev` to check runtime dependencies.
