@@ -1,3 +1,5 @@
+const workspace = require("../repositories/workspace");
+const validateList = require("../validators/list");
 const projectRepository = require("../repositories/project.repository");
 const taskRepository = require("../repositories/task.repository");
 const HttpError = require("../utils/httpError");
@@ -6,13 +8,8 @@ const { parseId } = require("../validators/common");
 const { validateTaskInput } = require("../validators/task.validator");
 
 async function listTasks(req, res) {
-  const projectId =
-    req.query.project_id === undefined
-      ? undefined
-      : parseId(req.query.project_id, "project_id");
-  const tasks = await taskRepository.all(req.user.id, projectId);
-
-  return sendSuccess(res, 200, tasks);
+  const filters = validateList(req.query, "tasks");
+  return res.json(await workspace.list(req.user.id, "tasks", filters));
 }
 
 async function createTask(req, res) {

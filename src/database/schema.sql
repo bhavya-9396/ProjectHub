@@ -54,5 +54,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 CREATE INDEX IF NOT EXISTS idx_tasks_project_id ON tasks (project_id);
 
 CREATE INDEX IF NOT EXISTS project_owner ON projects(user_id);
-PRAGMA user_version=1;
+CREATE INDEX IF NOT EXISTS project_status ON projects(user_id,status,id);
+CREATE INDEX IF NOT EXISTS task_status ON tasks(project_id,status,priority,id);
+PRAGMA user_version=2;
 COMMIT;

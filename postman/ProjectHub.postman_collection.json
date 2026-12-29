@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "71e96ea2-0fc0-46de-a682-1fac19cb95ab",
-    "name": "ProjectHub | Tasks 3 and 4",
+    "name": "ProjectHub | Task 5 ProjectHub",
     "description": "Run in order with cookies enabled. Recovery is optional. Supply resetToken and newPassword privately for the final reset request.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -59,7 +59,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Expected status',()=>pm.response.to.have.status(201));"
+                  "pm.test('Expected status',()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201 && !pm.environment.get('testEmail')) pm.variables.set('createdByRun', true);"
                 ]
               }
             }
@@ -577,6 +578,60 @@
           ]
         },
         {
+          "name": "Owner dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Verify response',()=>{pm.response.to.have.status(200);const j=pm.response.json();pm.expect(j.data.tasks).to.be.greaterThan(0);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtered task page",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks?search=postman&status=todo&priority=high&project_id={{projectId}}&page=1&limit=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Verify response',()=>{pm.response.to.have.status(200);const j=pm.response.json();pm.expect(j.pagination.total).to.eql(1);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search projects",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/projects?search=task&page=1&limit=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Verify response',()=>{pm.response.to.have.status(200);const j=pm.response.json();pm.expect(j.pagination.total).to.be.greaterThan(0);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "List all tasks",
           "request": {
             "method": "GET",
@@ -902,6 +957,43 @@
       "name": "Sign out and optional recovery",
       "item": [
         {
+          "name": "Remove generated account",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"password\":\"{{phPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('createdByRun')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cleanup',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "logout",
           "request": {
             "method": "POST",
@@ -918,6 +1010,15 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get('createdByRun'))pm.execution.skipRequest();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {

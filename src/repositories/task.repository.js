@@ -1,23 +1,5 @@
 const { db } = require("../config/database");
 
-function all(userId, projectId) {
-  const sql = projectId
-    ? "SELECT * FROM tasks WHERE project_id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?) ORDER BY id"
-    : "SELECT * FROM tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) ORDER BY id";
-  const parameters = projectId ? [projectId, userId] : [userId];
-
-  return new Promise((resolve, reject) => {
-    db.all(sql, parameters, (error, rows) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
-      resolve(rows);
-    });
-  });
-}
-
 function findById(userId, id) {
   return new Promise((resolve, reject) => {
     db.get(
@@ -97,4 +79,4 @@ function remove(userId, id) {
   });
 }
 
-module.exports = { all, create, findById, remove, update };
+module.exports = { create, findById, remove, update };

@@ -49,3 +49,39 @@ Create requires name (120 characters maximum) or title (160 maximum) and project
 ```
 
 400 invalid body, ID or reset link. 401 invalid credentials or missing session. 403 failed CSRF check. 404 unknown route or unavailable record, including another owner's record. 409 duplicate email or conflicting reference. 413 payload over 16 KB. 429 rate limited. 500 internal failure. 503 mail provider unavailable. Validation failures may include error.details.
+
+## Task 5 · Account and workspace
+
+| Method | Endpoint | Access | Result |
+| --- | --- | --- | --- |
+| GET | /api | Public | Service revision and route index |
+| PATCH | /api/auth/me | Session | {"name":"New name"} returns the updated profile |
+| DELETE | /api/auth/me | Session | {"password":"{{currentPassword}}"} closes an empty account only |
+| GET | /api/dashboard | Session | Totals, progress and project choices |
+| GET | /api/projects | Session | Project page |
+| GET | /api/tasks | Session | Task page with optional project filter |
+| GET | /api/projects/:id or /api/tasks/:id | Session | One owned record |
+| POST | /api/projects or /api/tasks | Session | Created record (201) |
+| PUT / PATCH | /api/projects/:id or /api/tasks/:id | Session | Replaced or edited record |
+| DELETE | /api/projects/:id or /api/tasks/:id | Session | Deleted ID |
+| POST | /api/sample | Session | Create examples only if no projects exist |
+
+### List parameters
+
+Use page (1 to 1000000, default 1), limit (1 to 50, default 10), search (up to 150 characters), and status. Search is a literal substring match against name or title and description. SQLite lower() folds ASCII letters. Results are newest ID first. Unknown fields, repeated parameters, unsupported filters and invalid numbers return 400.
+
+Tasks also accept project_id, priority, and due. The due options are overdue (unfinished before today), today, upcoming (after today) and none (no date). Calendar boundaries use UTC. The interface calls todo Pending and done Completed. All supplied conditions apply together.
+
+```http
+GET /api/projects?search=launch&status=active&page=1&limit=10
+GET /api/tasks?search=review&priority=high&status=todo&project_id=1&due=overdue&page=1&limit=5
+```
+
+A valid empty page returns 200. The data array is retained for existing clients. Clients must now follow pagination to see all pages.
+```json
+{"success":true,"data":[],"pagination":{"page":1,"limit":5,"total":0,"totalPages":0}}
+```
+
+GET /api/dashboard provides tasks, pending, active (in progress), completed, overdue, today, totalProjects, percent and projects. Each project summary includes id, name, completed and total. Progress is the rounded share of tasks marked done. Empty workspaces start at zero percent. Stats ignore list filters.
+
+POST, PUT, PATCH and DELETE require the custom header described above. A missing or expired session returns 401. Account closure returns 403 on a failed password check and 409 when projects remain. Cross-account reads and edits return 404. Recovery requires a verified email provider and currently returns 503 on the public deployment.

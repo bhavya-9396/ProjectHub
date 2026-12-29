@@ -20,7 +20,14 @@ router.get("/api-docs", (req, res, next) => {
   res.sendFile(path.join(root, "public", "welcome.html"));
 });
 router.get(
-  ["/dashboard", "/projects", "/tasks", "/api-docs"],
+  [
+    "/dashboard",
+    "/profile",
+    "/projects/:id",
+    "/projects",
+    "/tasks",
+    "/api-docs",
+  ],
   require("../middleware/session").protect,
   (_req, res) => {
     res.sendFile(path.join(root, "public", "index.html"));
@@ -57,6 +64,7 @@ router.get("/api", (_req, res) => {
       ].map((name) => "/api/auth/" + name),
       postman: "/postman",
       routes: {
+        "/api/dashboard": ["GET"],
         "/api/health": ["GET"],
         "/api/projects": ["GET", "POST"],
         "/api/projects/:id": ["GET", "PUT", "PATCH", "DELETE"],

@@ -53,6 +53,65 @@ function strength(value) {
     "Use at least 10 characters with uppercase, lowercase and a number (maximum 72 bytes).",
   );
 }
+router.patch(
+  "/me",
+  protect,
+  wrap(async (req, res) => {
+    validateBodyObject(req.body, ["name"]);
+    const { name } = req.body;
+    check(
+      typeof name === "string" &&
+        name.trim() &&
+        name.length <= 80 &&
+        !/[\x00-\x1f]/.test(name),
+      "Enter a name up to 80 characters.",
+    );
+    const updated = await get(
+      "UPDATE users SET name=?,updated_at=CURRENT_TIMESTAMP WHERE id=? RETURNING id,name,email,created_at,updated_at",
+      name.trim(),
+      req.user.id,
+    );
+    sendSuccess(res, 200, updated);
+  }),
+);
+router.delete(
+  "/me",
+  protect,
+  limit(5),
+  wrap(async (req, res) => {
+    validateBodyObject(req.body, ["password"]);
+    const { password } = req.body;
+    const user = await get(
+      "SELECT password_hash FROM users WHERE id=?",
+      req.user.id,
+    );
+    if (
+      !user ||
+      typeof password !== "string" ||
+      Buffer.byteLength(password) > 72 ||
+      !(await bcrypt.compare(password, user.password_hash))
+    )
+      throw new HttpError(
+        403,
+        "INVALID_CREDENTIALS",
+        "Check your current password.",
+      );
+    const removed = await get(
+      "DELETE FROM users WHERE id=? AND password_hash=? AND NOT EXISTS(SELECT 1 FROM projects WHERE user_id=?) RETURNING id",
+      req.user.id,
+      user.password_hash,
+      req.user.id,
+    );
+    if (!removed)
+      throw new HttpError(
+        409,
+        "ACCOUNT_NOT_EMPTY",
+        "Remove all projects first and verify your password.",
+      );
+    await logout(req, res);
+    sendSuccess(res, 200, { deleted: true });
+  }),
+);
 router.get("/me", protect, (req, res) => sendSuccess(res, 200, req.user));
 router.post(
   "/logout",

@@ -6,13 +6,15 @@
     <title>ProjectHub · Project and task management</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/assets/style.css" />
+    <link rel="stylesheet" href="/assets/workspace.css" />
     <script defer src="/assets/app.js"></script>
   </head>
   <body>
     <header>
       <nav>
         <a class="brand" href="/">✓ ProjectHub</a>
-        <a href="/projects">Projects</a><a href="/tasks">Tasks</a
+        <a href="/dashboard">Dashboard</a><a href="/profile">Profile</a
+        ><a href="/projects">Projects</a><a href="/tasks">Tasks</a
         ><a href="/api-docs">API explorer</a>
         <a href="/api/health" id="health">Health check</a
         ><button id="logout">Log out</button>
@@ -22,25 +24,118 @@
       <div class="intro">
         <small>PRIVATE WORKSPACE</small>
         <h1 id="greeting">Dashboard</h1>
-        <button id="seed" hidden>Try a sample project</button>
+        <div class="actions">
+          <button id="newProject" hidden>Create project</button
+          ><button id="newTask" disabled hidden>Create task</button
+          ><button class="light" id="seed" hidden>Try a sample project</button>
+        </div>
       </div>
-      <p id="notice" role="status">Loading workspace…</p>
-      <section id="projects">
+      <p id="notice" role="status"></p>
+      <button id="retry" hidden>Retry</button>
+      <div id="busy" role="status">Loading workspace…</div>
+      <div id="profile" hidden>
+        <article>
+          <h2>Account details</h2>
+          <p id="email"></p>
+          <p id="since"></p>
+          <form id="update">
+            <label
+              >Display name<input
+                required
+                id="displayName"
+                maxlength="80" /></label
+            ><button>Save changes</button>
+          </form>
+          <details>
+            <summary>Close empty account</summary>
+            <form id="closeAccount">
+              <label
+                >Current password<input
+                  id="current"
+                  required
+                  autocomplete="current-password"
+                  type="password" /></label
+              ><button class="remove light">Delete empty account</button>
+            </form>
+          </details>
+          <a href="/forgot-password">Request password reset</a>
+        </article>
+      </div>
+      <div id="overview" hidden>
+        <div id="stats"></div>
+        <div id="completion"></div>
+      </div>
+      <div id="projectInfo"></div>
+      <form id="filters" hidden>
+        <input
+          type="search"
+          aria-label="Search"
+          placeholder="Search titles and descriptions"
+          id="search"
+          name="search"
+          maxlength="150"
+        />
+        <button>Search</button
+        ><select name="status" aria-label="Status" id="status">
+          <option value="">All statuses</option>
+        </select>
+        <div id="taskOptions">
+          <select name="priority" id="priority" aria-label="Priority">
+            <option value="">All priorities</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+          <select aria-label="Due date" id="due" name="due">
+            <option value="">Any deadline</option>
+            <option value="overdue">Overdue</option>
+            <option value="today">Due today</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="none">No deadline</option>
+          </select>
+          <select
+            name="project_id"
+            id="filter"
+            aria-label="Filter by project"
+          ></select>
+        </div>
+        <select aria-label="Page size" name="limit" id="limit">
+          <option value="10">10 per page</option>
+          <option value="5">5 per page</option>
+          <option value="20">20 per page</option>
+          <option value="50">50 per page</option>
+        </select>
+        <button type="button" class="light" id="clear">Clear filters</button>
+      </form>
+      <section id="projects" hidden>
         <div class="bar">
-          <h2>Projects <span id="projectCount"></span></h2>
-          <button id="newProject">Create project</button>
+          <h2>Recent projects</h2>
+          <a href="/projects">All projects →</a>
         </div>
         <div class="grid" id="projectList"></div>
       </section>
-      <section id="tasks">
+      <section id="tasks" hidden>
         <div class="bar">
-          <h2>Tasks <span id="taskCount"></span></h2>
-          <select aria-label="Filter by project" id="filter"></select
-          ><button id="newTask">Create task</button>
+          <h2>Recent tasks</h2>
+          <a href="/tasks">All tasks →</a>
         </div>
         <div id="taskList"></div>
       </section>
-      <section id="explorer">
+      <div class="bar" id="pager" hidden>
+        <button id="previous" class="light" disabled>Previous</button
+        ><span role="status" id="page"></span
+        ><button id="next" class="light" disabled>Next</button>
+      </div>
+      <dialog id="confirm">
+        <h2 id="removeName"></h2>
+        <p>This cannot be undone.</p>
+        <p role="alert" id="removeError"></p>
+        <div class="actions">
+          <button class="light" id="keep">Cancel</button
+          ><button id="remove">Delete</button>
+        </div>
+      </dialog>
+      <section id="explorer" hidden>
         <small>REST API &nbsp; / &nbsp; JSON</small>
         <h2>Interactive API documentation</h2>
         <p>
@@ -73,7 +168,7 @@ Choose an operation and send a request.</pre>
           <pre id="reference"></pre>
         </details>
       </section>
-      <section id="resources">
+      <section id="resources" hidden>
         <h2>Documentation and evidence</h2>
         <p>
           <a href="/assets/ProjectHub-Task-3.zip" download

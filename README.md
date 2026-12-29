@@ -1,30 +1,95 @@
-# ProjectHub | Novatech Tasks 3 and 4
+# ProjectHub
 
-[Open ProjectHub](https://projecthub-production-d6c80874.up.railway.app) · [API guide](https://projecthub-production-d6c80874.up.railway.app/api-docs) · [Health](https://projecthub-production-d6c80874.up.railway.app/api/health) · [Postman](https://projecthub-production-d6c80874.up.railway.app/postman)
+**A private project and task tracker for the Novatech internship**
 
-ProjectHub combines the Task 3 project and task API with private accounts, persistent sessions and a responsive browser workspace. Create an account, try a sample project or create your own, add a task, and mark it done. Refresh to verify persistence. Sign out to end the session. The API explorer uses the same account. Visitors need no GitHub or Railway account.
+[Open the app](https://projecthub-production-d6c80874.up.railway.app) · [Health check](https://projecthub-production-d6c80874.up.railway.app/api/health) · [API guide](https://projecthub-production-d6c80874.up.railway.app/api-docs) · [Repository](https://github.com/bhavya-9396/ProjectHub)
 
-**Recovery depends on Resend.** Without a verified sender and API key the service returns 503. Registration and login work independently. See [verification](TEST_REPORT.md).
+ProjectHub brings deadlines, priorities and progress together. When work spans several projects, a list alone makes it hard to see what is late or what to tackle next. The overview shows unfinished work and the task list narrows it down by keyword, status, priority, project and deadline.
 
-[Download the Task 4 evidence package](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/ProjectHub-Task-4.zip) · [Testing report](TEST_REPORT.md)
+## Try it
 
-## Run locally
+Register a new account, try a sample project, or add your own. Open a project and add tasks. Choose **Mark done**, then open the dashboard to see updated progress. Select **Overdue** to review outstanding deadlines. Try a filter, change the page size and refresh. The URL preserves your filters. Sign out before leaving a shared computer.
 
-Use Node.js 22 and npm. Run `npm ci`, copy .env.example to .env, then `npm start` or `npm run dev`. Open http://localhost:3000. No frontend build is required. The sqlite3 install script needs a prebuilt native binary or a working Python and C++ node-gyp toolchain. Run `npm test` for isolated integration tests. Run `npm audit --omit=dev` to check runtime dependencies.
+## What the three tasks deliver
+
+| Stage | Implementation |
+| --- | --- |
+| 3 · REST API | Express routes, validators, parameterized SQLite repositories, full and partial updates, cascading deletion and an API explorer |
+| 4 · Accounts | bcrypt, database-backed sessions, authenticated routes, ownership checks and single-use recovery links |
+| 5 · Full stack | Dashboard, project details, task lists, account editing, combined search and filters, server pagination, loading indicators, confirmations and error messages |
 
 ## Architecture
 
-Express serves public/ and the JSON API from one origin. src/routes and src/middleware enforce browser and API access. Controllers validate input through src/validators. Repositories bind SQL parameters and filter by session user. src/config/database.js initializes src/database/schema.sql before listening. SQLite holds users, sessions, resets, projects and tasks. Projects reference users and tasks inherit ownership from their parent. Deleting a project cascades to its tasks.
+The browser loads HTML, CSS and vanilla JavaScript from the Express origin. No frontend build or separate API host is needed. The welcome screen handles account forms. The shared workspace handles dashboard, project, task, profile and API explorer routes. Forms send JSON with a same-origin custom header. Success refreshes records and totals. Failed validation leaves input available for editing.
 
-Use a fresh AUTH_DB_PATH. The original Task 3 demo and legacy files remain separate. The initializer refuses an unowned projects table. Back up the volume before migrations. The Task 3 fallback is commit 81a7359 and its original demo database. Never expose the private database through the old service.
+```text
+public/                 Landing, auth forms, workspace and responsive styles
+  ↓ JSON over HTTPS
+src/app.js              Express, Helmet, cookies and CSRF checks
+src/middleware/         Session identity and JSON errors
+src/routes/             Account, navigation and resource endpoints
+src/controllers/        Request handlers and validation
+src/validators/         Body, ID and query contracts
+src/repositories/       Owner-scoped writes, filtered reads and metrics
+src/config/database.js  SQLite connection and startup
+src/database/           Versioned schema and optional private samples
+test/                   Node integration tests
+scripts/                Browser workflow and Railway deployment
+postman/                Local and Railway collections
+docs/                   Task 5 overview, evidence and evaluation report
+```
 
-## Deployment and recovery
+A user owns projects, sessions and at most one active reset token. A project owns tasks. Project deletion cascades to its tasks. SQLite foreign keys are enabled at startup. Updating a password revokes sessions and reset tokens in one statement. Passwords use bcrypt cost 12. Cookie and recovery secrets are random, with only digests persisted. Sessions expire after seven days. Production cookies are Secure, HttpOnly and SameSite=Lax. The API checks ownership on the server, including task reassignment. Account closure requires an empty workspace and current password.
 
-Railway uses one service with one persistent volume mounted at /data, AUTH_DB_PATH=/data/private-v1.sqlite, NODE_ENV=production and APP_ORIGIN=https://projecthub-production-d6c80874.up.railway.app. Railway supplies PORT. The start command is npm start and the readiness route is /api/health. Keep the service behind Railway's HTTPS proxy. Use one replica. Configure RESEND_API_KEY and MAIL_FROM in Railway Variables with a verified sender, then deploy and test with an inbox you control. Never commit .env or email links.
+List queries filter before counting, sort by descending ID and bind LIMIT and OFFSET. The dashboard uses aggregated counts and compact per-project progress summaries. Its pending, in-progress, completed and overdue links navigate to filtered tasks. Dates are interpreted in UTC. SQLite search ignores ASCII case and treats % and _ literally.
 
-## Postman and tests
+## Install and run
 
-Import postman/Railway.postman_collection.json for production or ProjectHub.postman_collection.json for local use. Enable cookies, run in order with a clean environment, and use a disposable account. The suite generates unique signup data and deletes its projects and tasks. The account remains. Optional private environment values are testEmail, testPassword, recoveryEmail, resetToken and newPassword. Run recovery requests individually with a real inbox. Avoid exporting sensitive values. Anonymous Task 3 writes now require authentication and a CSRF header.
+Use Node.js 22 or newer, npm and Git. SQLite starts automatically. Allow the pinned sqlite3 install script. Native compilation may require Python and a C++ toolchain if a prebuilt binary is unavailable.
+
+```powershell
+git clone https://github.com/bhavya-9396/ProjectHub.git
+Set-Location ProjectHub
+npm ci
+Copy-Item .env.example .env
+npm start
+```
+
+For local development open http://localhost:3000 or run `npm run dev` for watch mode. Keep APP_ORIGIN identical to the browser origin. Keep secrets in ignored .env files or Railway Variables.
+
+| Setting | Purpose |
+| --- | --- |
+| PORT | HTTP listener, default 3000 |
+| NODE_ENV | development locally, production on Railway |
+| AUTH_DB_PATH | SQLite file, default ./data/private-v1.sqlite. On Railway use /data/private-v1.sqlite |
+| DB_PATH | Local compatibility fallback if AUTH_DB_PATH is absent |
+| APP_ORIGIN | Exact browser origin without trailing slash |
+| RESEND_API_KEY and MAIL_FROM | Sender API key and verified sender address |
+| APP_REVISION | Git SHA for uploaded deployments |
+
+### Database and deployment
+
+Back up the persistent volume before schema changes. Startup applies schema.sql transactionally. Version 2 adds indexes for owner/status and project/status/priority without moving records. The original unowned demo stays separate. Never point the shared demo at the private file.
+
+Railway runs one Node process with one SQLite volume mounted at /data, npm start as the start command and /api/health as the readiness check. The server trusts one proxy hop. Link the Railway CLI to the existing production service before running `./scripts/deploy.ps1` from a clean main checkout. It checks the linked service and uploads committed application files. Verify the service status, compare /api revision with the deployed SHA and run the browser checks. Direct GitHub autodeploy is not configured.
+
+## Tests
+
+```powershell
+npm test
+npm audit --omit=dev
+node scripts/verify-browser.js
+```
+
+The Node tests use temporary SQLite databases. The browser script uses installed Google Chrome and a disposable account. Its default run starts a local server, checks refresh and restart persistence, and saves local evidence in .qa. Only run with --live when authorized to create and remove isolated test records on Railway.
+
+Import postman/Railway.postman_collection.json for the live API or ProjectHub.postman_collection.json for local testing. Enable cookies and run in order with no environment selected for generated credentials and cleanup. Optional testEmail and testPassword override the generated account. Recovery requests require private recoveryEmail, resetToken and newPassword values and are skipped by default.
+
+## Limitations and next steps
+
+Live password recovery returns 503 until RESEND_API_KEY and MAIL_FROM are configured. Sender verification and inbox testing remain necessary. Login and registration work independently. SQLite and process-local rate limits suit a single instance. Large portfolios could benefit from a paged project picker and full-text search. Mobile checks use a Chrome viewport. The implemented workflows cover private planning, editing and tracking through a single deployment.
+
+[Detailed API reference](API_DOCUMENTATION.md) · [Testing report](TEST_REPORT.md)
 
 # ProjectHub | API reference
 
@@ -77,3 +142,39 @@ Create requires name (120 characters maximum) or title (160 maximum) and project
 ```
 
 400 invalid body, ID or reset link. 401 invalid credentials or missing session. 403 failed CSRF check. 404 unknown route or unavailable record, including another owner's record. 409 duplicate email or conflicting reference. 413 payload over 16 KB. 429 rate limited. 500 internal failure. 503 mail provider unavailable. Validation failures may include error.details.
+
+## Task 5 · Account and workspace
+
+| Method | Endpoint | Access | Result |
+| --- | --- | --- | --- |
+| GET | /api | Public | Service revision and route index |
+| PATCH | /api/auth/me | Session | {"name":"New name"} returns the updated profile |
+| DELETE | /api/auth/me | Session | {"password":"{{currentPassword}}"} closes an empty account only |
+| GET | /api/dashboard | Session | Totals, progress and project choices |
+| GET | /api/projects | Session | Project page |
+| GET | /api/tasks | Session | Task page with optional project filter |
+| GET | /api/projects/:id or /api/tasks/:id | Session | One owned record |
+| POST | /api/projects or /api/tasks | Session | Created record (201) |
+| PUT / PATCH | /api/projects/:id or /api/tasks/:id | Session | Replaced or edited record |
+| DELETE | /api/projects/:id or /api/tasks/:id | Session | Deleted ID |
+| POST | /api/sample | Session | Create examples only if no projects exist |
+
+### List parameters
+
+Use page (1 to 1000000, default 1), limit (1 to 50, default 10), search (up to 150 characters), and status. Search is a literal substring match against name or title and description. SQLite lower() folds ASCII letters. Results are newest ID first. Unknown fields, repeated parameters, unsupported filters and invalid numbers return 400.
+
+Tasks also accept project_id, priority, and due. The due options are overdue (unfinished before today), today, upcoming (after today) and none (no date). Calendar boundaries use UTC. The interface calls todo Pending and done Completed. All supplied conditions apply together.
+
+```http
+GET /api/projects?search=launch&status=active&page=1&limit=10
+GET /api/tasks?search=review&priority=high&status=todo&project_id=1&due=overdue&page=1&limit=5
+```
+
+A valid empty page returns 200. The data array is retained for existing clients. Clients must now follow pagination to see all pages.
+```json
+{"success":true,"data":[],"pagination":{"page":1,"limit":5,"total":0,"totalPages":0}}
+```
+
+GET /api/dashboard provides tasks, pending, active (in progress), completed, overdue, today, totalProjects, percent and projects. Each project summary includes id, name, completed and total. Progress is the rounded share of tasks marked done. Empty workspaces start at zero percent. Stats ignore list filters.
+
+POST, PUT, PATCH and DELETE require the custom header described above. A missing or expired session returns 401. Account closure returns 403 on a failed password check and 409 when projects remain. Cross-account reads and edits return 404. Recovery requires a verified email provider and currently returns 503 on the public deployment.

@@ -387,3 +387,160 @@ test("foreign key conflict during a write returns 409", async () => {
     await request("DELETE", "projects/" + p.id, 200);
   }
 });
+
+async function listing(path) {
+  const response = await fetch(
+    "http://127.0.0.1:" + server.address().port + "/api/" + path,
+    { headers: { cookie } },
+  );
+  assert.equal(response.status, 200);
+  return response.json();
+}
+test("profile change and name validation", async () => {
+  await request("PATCH", "auth/me", 400, { name: " " }, "VALIDATION_ERROR");
+  await request(
+    "PATCH",
+    "auth/me",
+    400,
+    { name: "Safe", id: 4 },
+    "VALIDATION_ERROR",
+  );
+  await request("PATCH", "auth/me", 200, { name: "New name" });
+  assert.equal((await request("GET", "auth/me", 200)).name, "New name");
+});
+test("invalid paging, filters and unexpected keys", async () => {
+  for (const query of [
+    "page=0",
+    "limit=51",
+    "page=-1",
+    "page=2.2",
+    "limit=0",
+    "page=1&page=2",
+    "search[]=x",
+    "due=late",
+    "status=bad",
+    "priority=other",
+    "user_id=2",
+  ]) {
+    await request("GET", "tasks?" + query, 400, undefined, "VALIDATION_ERROR");
+  }
+  await request(
+    "GET",
+    "projects?priority=low",
+    400,
+    undefined,
+    "VALIDATION_ERROR",
+  );
+});
+test("project names, descriptions, literal wildcards, paging and status", async () => {
+  const ids = [];
+  for (let i = 0; i < 13; i++)
+    ids.push(
+      (
+        await request("POST", "projects", 201, {
+          name: "Alpha " + i,
+          description: i === 0 ? "100% Review" : null,
+          status: i === 0 ? "active" : "planned",
+        })
+      ).id,
+    );
+  const first = await listing("projects?search=ALPHA");
+  assert.equal(first.data.length, 10);
+  assert.deepEqual(first.pagination, {
+    total: 13,
+    page: 1,
+    limit: 10,
+    totalPages: 2,
+  });
+  const second = await listing("projects?search=alpha&page=2");
+  assert.deepEqual(
+    [...first.data, ...second.data].map((p) => p.id),
+    ids.slice().reverse(),
+  );
+  assert.equal(
+    (await listing("projects?search=%25&status=active")).data[0].id,
+    ids[0],
+  );
+  assert.equal((await listing("projects?search=review")).pagination.total, 1);
+  for (const id of ids) await request("DELETE", "projects/" + id, 200);
+});
+test("task filters and dashboard totals after edits and cascade", async () => {
+  const p = await request("POST", "projects", 201, { name: "Main" });
+  for (let i = 0; i < 12; i++)
+    await request("POST", "tasks", 201, {
+      project_id: p.id,
+      title: "Plan " + i,
+      description: "Research",
+      priority: i < 10 ? "high" : "low",
+      status: i === 11 ? "in_progress" : "todo",
+      due_date: "2020-01-01",
+    });
+  const url =
+    "tasks?project_id=" +
+    p.id +
+    "&priority=high&status=todo&due=overdue&search=PLAN&limit=5";
+  const a = await listing(url),
+    b = await listing(url + "&page=2");
+  assert.equal(a.pagination.total, 10);
+  assert.equal(new Set([...a.data, ...b.data].map((x) => x.id)).size, 10);
+  assert.equal((await listing("tasks?search=research")).pagination.total, 12);
+  assert.equal((await listing("tasks?search=unmatched")).pagination.total, 0);
+  await request("PATCH", "tasks/" + a.data[0].id, 200, {
+    priority: "medium",
+    status: "done",
+    due_date: null,
+  });
+  const stats = await request("GET", "dashboard", 200);
+  assert.deepEqual(
+    [
+      stats.totalProjects,
+      stats.tasks,
+      stats.active,
+      stats.pending,
+      stats.completed,
+      stats.overdue,
+      stats.percent,
+    ],
+    [1, 12, 1, 10, 1, 11, 8],
+  );
+  assert.equal(
+    (await listing("tasks?priority=medium&due=none")).pagination.total,
+    1,
+  );
+  assert.equal((await listing("tasks?due=overdue")).pagination.total, 11);
+  const old = cookie;
+  cookie = ""; // A second independent browser must not rotate the first session.
+  await request("POST", "auth/signup", 201, {
+    name: "Second",
+    email: "test-second@example.org",
+    password: "AnotherTest43",
+  });
+  assert.equal((await listing(url)).pagination.total, 0);
+  assert.equal((await listing("projects?search=Main")).pagination.total, 0);
+  assert.equal((await request("GET", "dashboard", 200)).totalProjects, 0);
+  await request(
+    "DELETE",
+    "auth/me",
+    403,
+    { password: "wrong" },
+    "INVALID_CREDENTIALS",
+  );
+  await request("DELETE", "auth/me", 200, { password: "AnotherTest43" });
+  cookie = old;
+  await request("DELETE", "projects/" + p.id, 200);
+  assert.equal((await request("GET", "dashboard", 200)).tasks, 0);
+});
+test("protected pages and browser 404", async () => {
+  const base = "http://127.0.0.1:" + server.address().port;
+  for (const path of ["/projects/4", "/profile", "/tasks", "/dashboard"]) {
+    assert.equal(
+      (await fetch(base + path, { redirect: "manual" })).status,
+      302,
+    );
+    assert.equal(
+      (await fetch(base + path, { headers: { cookie } })).status,
+      200,
+    );
+  }
+  assert.equal((await fetch(base + "/missing-page")).status, 404);
+});
