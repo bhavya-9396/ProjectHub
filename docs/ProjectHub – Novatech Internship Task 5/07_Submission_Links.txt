@@ -1,0 +1,11 @@
+ProjectHub | Novatech Internship Task 5
+
+Application   https://projecthub-production-d6c80874.up.railway.app/
+Repository    https://github.com/bhavya-9396/ProjectHub
+Health        https://projecthub-production-d6c80874.up.railway.app/api/health
+API guide     https://projecthub-production-d6c80874.up.railway.app/api-docs
+Postman       https://projecthub-production-d6c80874.up.railway.app/postman
+Reports       https://github.com/bhavya-9396/ProjectHub/tree/main/docs
+Source        https://github.com/bhavya-9396/ProjectHub/commit/6fb41fbf203caf706f0ab1bee06633ea8214c602
+
+Open the application in a private window. Create a ProjectHub account and use the sample project or create your own. Add tasks and try the dashboard, search and filters. No external login is required. Password recovery cannot deliver mail until a sender is configured.

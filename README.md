@@ -85,6 +85,19 @@ The Node tests use temporary SQLite databases. The browser script uses installed
 
 Import postman/Railway.postman_collection.json for the live API or ProjectHub.postman_collection.json for local testing. Enable cookies and run in order with no environment selected for generated credentials and cleanup. Optional testEmail and testPassword override the generated account. Recovery requests require private recoveryEmail, resetToken and newPassword values and are skipped by default.
 
+
+## Task 5 evidence
+
+[Submission ZIP](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/ProjectHub-Task-5.zip) · [Overview PDF](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/docs/ProjectHub%20%E2%80%93%20Novatech%20Internship%20Task%205/01_ProjectHub_Full_Stack_Application_Overview.pdf) · [Testing PDF](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/docs/ProjectHub%20%E2%80%93%20Novatech%20Internship%20Task%205/02_ProjectHub_Testing_Report.pdf) · [Deployment PDF](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/docs/ProjectHub%20%E2%80%93%20Novatech%20Internship%20Task%205/05_Deployment_Details.pdf)
+
+The Node suite passed 38 tests. Production Newman passed all 68 assertions across 34 requests. The acceptance matrix records 61 passing scenarios and one failed live recovery request. The reset flow was verified locally using an isolated mail capture.
+
+[All 19 browser captures](https://github.com/bhavya-9396/ProjectHub/tree/main/docs/ProjectHub%20%E2%80%93%20Novatech%20Internship%20Task%205/03_Application_Screenshots)
+
+![Private projects and progress in the live workspace](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/docs/ProjectHub%20%E2%80%93%20Novatech%20Internship%20Task%205/03_Application_Screenshots/05-Projects.png)
+
+![Search results and filters](https://raw.githubusercontent.com/bhavya-9396/ProjectHub/main/docs/ProjectHub%20%E2%80%93%20Novatech%20Internship%20Task%205/03_Application_Screenshots/13-Priority.png)
+
 ## Limitations and next steps
 
 Live password recovery returns 503 until RESEND_API_KEY and MAIL_FROM are configured. Sender verification and inbox testing remain necessary. Login and registration work independently. SQLite and process-local rate limits suit a single instance. Large portfolios could benefit from a paged project picker and full-text search. Mobile checks use a Chrome viewport. The implemented workflows cover private planning, editing and tracking through a single deployment.
